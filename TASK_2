@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Stopwatch</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+    color:white;
+
+    background:
+    linear-gradient(
+    rgba(0,0,0,0.7),
+    rgba(0,0,0,0.7)
+    ),
+    url("clock-bg.webp");
+
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+}
+
+/* Glass Card */
+
+.card{
+    width:90%;
+    max-width:800px;
+
+    padding:35px;
+
+    border-radius:25px;
+
+    background:rgba(0,0,0,0.25);
+
+    backdrop-filter:blur(18px);
+
+    border:1px solid rgba(255,255,255,0.2);
+
+    text-align:center;
+
+    box-shadow:
+    0 0 30px rgba(0,0,0,.5),
+    0 0 50px rgba(255,215,0,.15);
+}
+
+/* Header */
+
+.logo{
+    font-size:2.4rem;
+    font-weight:700;
+    color:#FFD700;
+}
+
+.subtitle{
+    color:#ddd;
+    margin-top:5px;
+    margin-bottom:20px;
+}
+
+/* Status */
+
+.status{
+    margin-bottom:15px;
+    font-weight:600;
+    color:#00ff95;
+}
+
+/* Timer */
+
+.timer{
+    font-size:3.2rem;
+    font-weight:700;
+    color:#FFD700;
+    text-shadow:
+    0 0 10px #FFD700,
+    0 0 20px #FFD700;
+    margin:20px 0;
+}
+
+.running{
+    animation:pulse 1s infinite;
+}
+
+@keyframes pulse{
+    50%{
+        transform:scale(1.03);
+    }
+}
+
+/* Buttons */
+
+.controls{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:12px;
+    margin-top:20px;
+}
+
+button{
+    padding:12px 22px;
+    border:none;
+    border-radius:12px;
+
+    background:rgba(255,255,255,0.1);
+
+    color:white;
+
+    cursor:pointer;
+
+    font-size:15px;
+
+    transition:.3s;
+
+    border:1px solid rgba(255,255,255,0.2);
+}
+
+button:hover{
+    transform:translateY(-4px);
+    box-shadow:0 0 20px rgba(255,215,0,.5);
+}
+
+/* Lap Section */
+
+.laps{
+    margin-top:25px;
+    max-height:250px;
+    overflow-y:auto;
+    text-align:left;
+}
+
+.lap{
+    background:rgba(255,255,255,0.08);
+
+    padding:12px;
+
+    margin-bottom:10px;
+
+    border-radius:10px;
+
+    border-left:4px solid gold;
+
+    animation:slideIn .4s ease;
+}
+
+@keyframes slideIn{
+    from{
+        opacity:0;
+        transform:translateX(30px);
+    }
+    to{
+        opacity:1;
+        transform:translateX(0);
+    }
+}
+
+.laps::-webkit-scrollbar{
+    width:6px;
+}
+
+.laps::-webkit-scrollbar-thumb{
+    background:gold;
+    border-radius:20px;
+}
+
+/* Footer */
+
+footer{
+    margin-top:20px;
+    color:#ccc;
+    font-size:14px;
+}
+
+/* Mobile */
+
+@media(max-width:768px){
+
+.timer{
+    font-size:2rem;
+}
+
+.logo{
+    font-size:1.8rem;
+}
+
+button{
+    width:100%;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <h1 class="logo">⏱ Pro Stopwatch</h1>
+
+    <p class="subtitle">
+        Track every second with precision
+    </p>
+
+    <div class="status" id="status">
+        ● Reset
+    </div>
+
+    <div class="timer" id="timer">
+        00 : 00 : 00 : 000
+    </div>
+
+    <div class="controls">
+
+        <button onclick="startStopwatch()">
+            Start
+        </button>
+
+        <button onclick="pauseStopwatch()">
+            Pause
+        </button>
+
+        <button onclick="resumeStopwatch()">
+            Resume
+        </button>
+
+        <button onclick="lapTime()">
+            Lap
+        </button>
+
+        <button onclick="resetStopwatch()">
+            Reset
+        </button>
+
+    </div>
+
+    <div class="laps" id="laps"></div>
+
+    <footer>
+        Built with HTML, CSS & JavaScript
+    </footer>
+
+</div>
+
+<script>
+
+let startTime=0;
+let elapsedTime=0;
+let timerInterval=null;
+let lapCounter=0;
+
+const timer=document.getElementById("timer");
+const status=document.getElementById("status");
+const laps=document.getElementById("laps");
+
+function formatTime(ms){
+
+let hours=Math.floor(ms/3600000);
+
+let minutes=Math.floor(
+(ms%3600000)/60000
+);
+
+let seconds=Math.floor(
+(ms%60000)/1000
+);
+
+let milliseconds=ms%1000;
+
+return `${String(hours).padStart(2,'0')} :
+${String(minutes).padStart(2,'0')} :
+${String(seconds).padStart(2,'0')} :
+${String(milliseconds).padStart(3,'0')}`;
+}
+
+function updateDisplay(){
+
+elapsedTime=
+Date.now()-startTime;
+
+timer.textContent=
+formatTime(elapsedTime);
+}
+
+function startStopwatch(){
+
+if(timerInterval) return;
+
+startTime=
+Date.now()-elapsedTime;
+
+timerInterval=
+setInterval(updateDisplay,10);
+
+status.textContent=
+"● Running";
+
+status.style.color=
+"#00ff95";
+
+timer.classList.add("running");
+}
+
+function pauseStopwatch(){
+
+if(!timerInterval) return;
+
+clearInterval(timerInterval);
+
+timerInterval=null;
+
+status.textContent=
+"● Paused";
+
+status.style.color=
+"#ffb300";
+
+timer.classList.remove("running");
+}
+
+function resumeStopwatch(){
+
+if(!timerInterval){
+startStopwatch();
+}
+}
+
+function resetStopwatch(){
+
+clearInterval(timerInterval);
+
+timerInterval=null;
+
+elapsedTime=0;
+
+lapCounter=0;
+
+timer.textContent=
+"00 : 00 : 00 : 000";
+
+laps.innerHTML="";
+
+status.textContent=
+"● Reset";
+
+status.style.color=
+"#00ff95";
+
+timer.classList.remove("running");
+}
+
+function lapTime(){
+
+if(elapsedTime===0) return;
+
+lapCounter++;
+
+const lap=document.createElement("div");
+
+lap.className="lap";
+
+lap.innerHTML=
+`Lap ${lapCounter}
+&nbsp;&nbsp;&nbsp; ${formatTime(elapsedTime)}`;
+
+laps.prepend(lap);
+}
+
+/* Keyboard Shortcuts */
+
+document.addEventListener("keydown",function(e){
+
+if(e.code==="Space"){
+
+e.preventDefault();
+
+if(timerInterval){
+pauseStopwatch();
+}else{
+startStopwatch();
+}
+}
+
+if(e.key.toLowerCase()==="r"){
+resetStopwatch();
+}
+
+if(e.key.toLowerCase()==="l"){
+lapTime();
+}
+
+});
+
+</script>
+
+</body>
+</html>
